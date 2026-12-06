@@ -5,10 +5,10 @@
 #include<stdio.h>
 #ifndef CRIPTO_H
 #define CRIPTO_H
+//tive que alterar erro de digitação de SHA192_DIGEST_LENGTH para SHA256_DIGEST_LENGTH]
+void calculaHash(const BlocoNaoMinerado *entrada, unsigned char saida[SHA256_DIGEST_LENGTH]);
 
-void calculaHash(const BlocoNaoMinerado *entrada, unsigned char saida[SHA256_192_DIGEST_LENGTH]);
+unsigned int validaHash(const unsigned char hash[SHA256_DIGEST_LENGTH]);
 
-unsigned int validaHash(const unsigned char hash[SHA256_192_DIGEST_LENGTH]);
-
-void imprimeHashHexadecimal(FILE *txt, unsigned char hash[SHA256_192_DIGEST_LENGTH]);
+void imprimeHashHexadecimal(FILE *txt, unsigned char hash[SHA256_DIGEST_LENGTH]);
 #endif
