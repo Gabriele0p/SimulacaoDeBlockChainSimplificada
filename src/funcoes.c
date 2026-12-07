@@ -2,6 +2,70 @@
 #include<stdlib.h>
 #include "funcoes.h"
 
+//EXIBIR MENU
+void exibeMenu(ControleListaPrincipal *lista, unsigned int carteira[NUM_ENDERECO], NoEnderecoBitcoin **listaSaldos){
+    int opc;
+    do{
+        printf("\n======= MENU BLOCKCHAIN =======\n");
+        printf("<1> Imprimir todos os campos de um bloco (por numero)\n");
+        printf("<2> Imprimir a quantidade de transacoes de cada bloco (do ultimo ate o primeiro)\n");
+        printf("<3> Imprimir os N primeiros blocos minerados por um endereco\n");
+        printf("<4> Realiza o Rollback de blocos (p ate q)\n");
+        printf("<5> Ordenar e imprimir os N primeiros blocos por nonce\n");
+        printf("<6> Consultar blocos por endereco\n");
+        printf("<7> Desalocar todas as listas e sair\n");
+        printf("Escolha uma opcao: ");
+        scanf("%d",&opc);
+        printf("===================================================\n");
+
+         switch (opc) {
+            case 1:{
+                unsigned int num;
+                printf("Informe o numero do bloco:\n");
+                scanf("%u", &num);
+                imprimeBlocoPorNumero(lista,num);
+                break;
+            } case 2:{
+                imprimeQtdTransacoes(lista);
+                break;
+            }case 3:{
+                unsigned int n;
+                unsigned int minerador;
+                printf("Informe a quantidade de N blocos:\n");
+                scanf("%u",&n);
+                printf("Informe o endereco do minerador (0 ate 255):\n");
+                scanf("%u",&minerador);
+                imprimeNBlocosDoMinerador(lista,n,(unsigned char)minerador);
+                break;
+            }case 4:{
+                unsigned int p;
+                unsigned int q;
+                printf("Informe o bloco P (limite superior | mais recente):\n");
+                scanf("%u",&p);
+                printf("Informe o bloco Q (limite inferior, 0<=q<=p)");
+                scanf("%u",&q);
+                rollback(lista,p,q,carteira);
+                break;
+            }case 5:{
+                unsigned int n;
+                printf("Informe a quantidade de N blocos para ordenar por nonce:\n");
+                scanf("%u",&n);
+                ordenaImprimeNonce(lista,n);
+                break;
+            }case 6:{
+                consultaBlocoPorMinerador(lista);
+                break;
+            }case 7:{
+                desalocaTodasListas(lista, listaSaldos);
+                printf("Listas desalocadas.\nEncerrando programa...\n");
+                break;
+            }default:{
+                printf("Opcao Invalida! Tente novamente.\n");
+                break;
+            }
+        }
+    }while(opc != 7);
+}
 //1) Imprime todos campos do bloco
 void imprimeBlocoPorNumero(const ControleListaPrincipal *lista, unsigned int num){
      if(lista == NULL || lista->inicio == NULL){ //testantaod para ver se a lista não esta vazia
