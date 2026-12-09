@@ -331,7 +331,6 @@ void desalocaTodasListas(ControleListaPrincipal *lista, NoEnderecoBitcoin **list
         while(saldoAtual != NULL){
             NoEnderecoBitcoin *tempSaldo = saldoAtual;
             saldoAtual = saldoAtual -> prox;
-            free(tempSaldo);
         }
         *listaSaldos = NULL;
     }
