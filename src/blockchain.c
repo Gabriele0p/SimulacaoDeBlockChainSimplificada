@@ -1,8 +1,12 @@
+//implementacao das operacoes de criacao, mineracao, encadeamento e exportacao da blockchain
+//Erick Paiva
+
 #include "blockchain.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
+//complexidade O(1) atribuicoes diretas na estrutura de controle
 void inicializaBlockchain(ControleListaPrincipal *blockchain)
 {
     if(blockchain == NULL){
@@ -15,6 +19,7 @@ void inicializaBlockchain(ControleListaPrincipal *blockchain)
 
 }
 
+//alocacao e copia do tamanho sha256etc...
 BlocoMinerado *criaNoBloco(BlocoNaoMinerado bloco, const unsigned char hash[SHA256_DIGEST_LENGTH])
 {
     BlocoMinerado *novoNo;
@@ -22,7 +27,7 @@ BlocoMinerado *criaNoBloco(BlocoNaoMinerado bloco, const unsigned char hash[SHA2
     if(novoNo == NULL){
         return NULL;
     }
-
+    //copia direta da struct dos valores internos e do hashanterior
     novoNo -> bloco = bloco;
     for(int i = 0; i < SHA256_DIGEST_LENGTH; i++){
         novoNo->hash[i] = hash[i];
@@ -33,6 +38,7 @@ BlocoMinerado *criaNoBloco(BlocoNaoMinerado bloco, const unsigned char hash[SHA2
 
 }
 
+//insere no fim usando ponteiro fim complexidade O(1)
 void insereBlocoFim(ControleListaPrincipal *blockchain, BlocoNaoMinerado bloco, const unsigned char hash[SHA256_DIGEST_LENGTH])
 {
     BlocoMinerado *novoNo;
@@ -45,12 +51,13 @@ void insereBlocoFim(ControleListaPrincipal *blockchain, BlocoNaoMinerado bloco, 
     if(novoNo == NULL){
         return;
     }
-    //lista vazia
+    //lista vazia inicio e fim apontam para o no primeiro
     if(blockchain->inicio == NULL){
         blockchain -> inicio = novoNo;
         blockchain -> fim = novoNo;
 
     } else {
+        //se a lista ja tiver elementos, encadeia o no novo apos o atual fim
         novoNo->ant = blockchain->fim;
         blockchain -> fim -> prox = novoNo;
         blockchain -> fim = novoNo;
@@ -58,6 +65,8 @@ void insereBlocoFim(ControleListaPrincipal *blockchain, BlocoNaoMinerado bloco, 
     blockchain -> qtd++;
 }
 
+//funcao de busca percorrendo os n blocos da lista encadeada ate
+//encontrar o que esta buscando complexidade O(n)
 BlocoMinerado *buscaBloco(const ControleListaPrincipal *blockchain, unsigned int numeroBloco)
 {
     BlocoMinerado *aux;
@@ -76,10 +85,13 @@ BlocoMinerado *buscaBloco(const ControleListaPrincipal *blockchain, unsigned int
     return NULL;
 }
 
+
 BlocoNaoMinerado criaBlocoGenesis(MTrand *gerador){
     BlocoNaoMinerado inPrincipio;
+    //zera a struct para garantir o nonce 0
     memset(&inPrincipio, 0, sizeof(BlocoNaoMinerado));
     inPrincipio.numero = 1;
+    //copia apenas os caracteres da frase
     const char *frase = "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks";
     memcpy(inPrincipio.data, frase, strlen(frase));
     inPrincipio.data[POS_MINERADOR_DATA] = sortear_miner(gerador);
@@ -98,7 +110,7 @@ unsigned char preencherTransacoesBloco(BlocoNaoMinerado *bloco, unsigned int car
     if(bloco == NULL || gerador == NULL){
         return 0;
     }
-
+    //1o qtd de transacoes, 2o endereco do minerador
     qtdTransacoes = sorteio_ntransacoes(gerador);
     minerador = sortear_miner(gerador);
     bloco->data[POS_MINERADOR_DATA] = minerador;
@@ -107,6 +119,7 @@ unsigned char preencherTransacoesBloco(BlocoNaoMinerado *bloco, unsigned int car
         tam = tamLista(*listaEnderecos);
 
     if(tam == 0){
+        //lista vazia gera transacao de valor 0 com origem aleatoria
         origem = sortear_origem(gerador);
         destino = sortear_destino(gerador);
         quantidade = 0;
@@ -117,8 +130,10 @@ unsigned char preencherTransacoesBloco(BlocoNaoMinerado *bloco, unsigned int car
         unsigned int saldoMax = noEscolhido->saldo;
         destino = sortear_destino(gerador);
         quantidade = sortear_bitcoins(gerador, saldoMax);
+        //atualiza a carteira e a lista
         aplicarTransacao(carteira, listaEnderecos, origem, destino, quantidade);
     }
+        //grava origem destino e valor
         bloco->data[posData] = origem;
         bloco->data[posData + 1] = destino;
         bloco->data[posData + 2] = (unsigned char)quantidade;
@@ -141,6 +156,7 @@ void minerarBloco(BlocoNaoMinerado *bloco, unsigned char hashSaida[SHA256_DIGEST
         return;
     }
     bloco->nonce = 0;
+    //incrementa o non ate encontrar sha com 00
     while(1){
         calculaHash(bloco, hashSaida);
         if(validaHash(hashSaida) == 1){
@@ -162,12 +178,14 @@ void gerarBlockchain(ControleListaPrincipal *blockchain, unsigned int carteira[N
     inicializaCarteira(carteira);
     *listaEnderecos = NULL;
     ini_gerador(gerador, SEMENTE_PADRAO);
+    //montagem meneracao e encademanto do bloco Genesis
     blocoAtual = criaBlocoGenesis(gerador);
     minerarBloco(&blocoAtual, hashAtual);
+    //recompensa de 50 btc apos ser validado
     recompensaMinerador(carteira, listaEnderecos, blocoAtual.data[POS_MINERADOR_DATA]);
     insereBlocoFim(blockchain, blocoAtual, hashAtual);
     memcpy(hashAnterior, hashAtual, SHA256_DIGEST_LENGTH);
-
+    //montagem minecarao e encadeamento dos blocos 2 ate o total de blocos
     for(unsigned int i = 2; i <= TOTAL_BOLOCOS; i++){
         blocoAtual = criaBlocoNaoMinerado(i, hashAnterior, carteira, listaEnderecos, gerador);
         minerarBloco(&blocoAtual, hashAtual);
@@ -178,6 +196,7 @@ void gerarBlockchain(ControleListaPrincipal *blockchain, unsigned int carteira[N
 
 }
 
+//percorrea lista uma unica vez
 void exportarBlockchainTxt(const ControleListaPrincipal *blockchain, const char *nomeArquivo){
     FILE *arquivo;
     BlocoMinerado *aux;
@@ -204,6 +223,7 @@ void exportarBlockchainTxt(const ControleListaPrincipal *blockchain, const char 
             fprintf(arquivo, "Mensagem Genesis: %s\n", (char *)aux->bloco.data);
         } else {
             fprintf(arquivo, "Transacoes:\n");
+            //percorre data de 3 em 3 ate a posicao 182
             for (int i = 0; i < TAM_DATA - 1; i += 3){
                 if (aux->bloco.data[i] != 0 || aux->bloco.data[i + 1] != 0 || aux->bloco.data[i + 2] != 0){
                     fprintf(arquivo, "  Origem: %u | Destino: %u | Valor: %u\n", aux->bloco.data[i], aux->bloco.data[i + 1], aux->bloco.data[i + 2]);
