@@ -42,7 +42,7 @@ void exibeMenu(ControleListaPrincipal *lista, unsigned int carteira[NUM_ENDERECO
                 unsigned int q;
                 printf("Informe o bloco P (limite superior | mais recente):\n");
                 scanf("%u",&p);
-                printf("Informe o bloco Q (limite inferior, 0<=q<=p)");
+                printf("Informe o bloco Q (limite inferior, 0<=q<=p):\n");
                 scanf("%u",&q);
                 rollback(lista,p,q,carteira);
                 break;
